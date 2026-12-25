@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0D10" />
+  <meta name="description" content="SuaraAI — Aplikasi web suara AI masa nyata (Live Voice) tanpa had dalam Bahasa Melayu, dioptimumkan untuk iPhone dan PWA." />
+
+  <!-- iOS Safari PWA Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SuaraAI" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+
+  <title>SuaraAI — Live Voice Bahasa Melayu</title>
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <main class="app-shell" id="appShell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="icons/icon-192.png" alt="" width="28" height="28" />
+        </div>
+        <div class="brand-text">
+          <h1 class="app-title">SuaraAI</h1>
+          <div class="status-meta">
+            <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+            <span id="connectionLabel">Sedia</span>
+            <span class="meta-sep" id="timerSep" hidden>·</span>
+            <span class="session-timer" id="sessionTimer" hidden>00:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="btnOpenTranscript" type="button" aria-label="Buka transkrip perbualan" title="Transkrip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            <path d="M8 9h8"></path>
+            <path d="M8 13h5"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnOpenSettings" type="button" aria-label="Buka tetapan" title="Tetapan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Optional iOS Install Banner -->
+    <div class="ios-install-banner" id="iosInstallBanner" hidden>
+      <div class="install-copy">
+        <strong>Pasang di Skrin Utama iPhone</strong>
+        <span>Tekan Kongsi → Tambah ke Skrin Utama</span>
+      </div>
+      <button class="banner-close" id="btnDismissInstall" type="button" aria-label="Tutup panduan pasang">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Center Voice Stage -->
+    <section class="voice-stage" aria-label="Ruang Perbualan Suara">
+      <div class="session-info-strip" id="activeModelStrip">
+        <span id="personaChip">Kawan Sembang</span>
+        <span class="strip-dot">·</span>
+        <span id="keySlotLabel">Tiada kunci API</span>
+      </div>
+
+      <button class="orb-button" id="orbButton" type="button" aria-label="Tekan untuk mula berbual atau menyampuk AI">
+        <canvas id="orbCanvas" width="600" height="600"></canvas>
+      </button>
+
+      <div class="state-block">
+        <p class="state-label" id="stateLabel">Tekan butang hijau untuk mula berbual</p>
+        <p class="live-caption" id="liveCaption" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Bottom Area: Text Fallback + Dock Controls -->
+    <footer class="bottom-area">
+      <!-- Quick Text Input (collapsible via keyboard button or always minimal) -->
+      <form class="text-compose" id="textComposeForm" hidden>
+        <input
+          type="text"
+          id="textMessageInput"
+          placeholder="Taip mesej dalam Bahasa Melayu..."
+          autocomplete="off"
+          enterkeyhint="send"
+        />
+        <button type="submit" class="send-btn" id="btnSendText" aria-label="Hantar mesej">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
+
+      <!-- Push-to-Talk indicator (only shown in PTT mode during active call) -->
+      <button class="ptt-bar" id="pttButton" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+        </svg>
+        <span id="pttLabel">Tekan &amp; tahan untuk bercakap</span>
+      </button>
+
+      <!-- Main Call Dock -->
+      <div class="control-dock" role="toolbar" aria-label="Kawalan suara">
+        <button class="dock-btn secondary" id="btnMute" type="button" aria-label="Senyapkan mikrofon" disabled>
+          <svg class="icon-mic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          <svg class="icon-mic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+            <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
+            <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          <span class="dock-label" id="muteLabel">Mic</span>
+        </button>
+
+        <button class="dock-btn primary-call" id="btnCallToggle" type="button" aria-label="Mula berbual">
+          <svg class="icon-call-start" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          <svg class="icon-call-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+
+        <button class="dock-btn secondary" id="btnToggleText" type="button" aria-label="Buka papan kekunci teks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
+            <line x1="6" y1="8" x2="6" y2="8"></line>
+            <line x1="10" y1="8" x2="10" y2="8"></line>
+            <line x1="14" y1="8" x2="14" y2="8"></line>
+            <line x1="18" y1="8" x2="18" y2="8"></line>
+            <line x1="6" y1="12" x2="6" y2="12"></line>
+            <line x1="10" y1="12" x2="10" y2="12"></line>
+            <line x1="14" y1="12" x2="14" y2="12"></line>
+            <line x1="18" y1="12" x2="18" y2="12"></line>
+            <line x1="7" y1="16" x2="17" y2="16"></line>
+          </svg>
+          <span class="dock-label">Taip</span>
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Backdrop -->
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+
+  <!-- Transcript Sheet -->
+  <aside class="bottom-sheet" id="transcriptSheet" aria-label="Transkrip Perbualan" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <h2>Transkrip</h2>
+      <div class="sheet-header-actions">
+        <button class="text-btn" id="btnCopyTranscript" type="button">Salin</button>
+        <button class="text-btn" id="btnDownloadTranscript" type="button">Muat turun</button>
+        <button class="text-btn danger" id="btnClearTranscript" type="button">Padam</button>
+        <button class="icon-btn small" id="btnCloseTranscript" type="button" aria-label="Tutup transkrip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="sheet-body transcript-list" id="transcriptList">
+      <div class="empty-state" id="transcriptEmpty">
+        <p>Belum ada perbualan lagi.</p>
+        <span>Mula bercakap dan teks Bahasa Melayu akan terpapar di sini secara langsung.</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Settings Sheet -->
+  <aside class="bottom-sheet tall" id="settingsSheet" aria-label="Tetapan SuaraAI" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <h2>Tetapan</h2>
+      <button class="icon-btn small" id="btnCloseSettings" type="button" aria-label="Tutup tetapan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="sheet-body settings-form">
+      <!-- API Keys Section -->
+      <div class="setting-group">
+        <div class="group-head">
+          <label for="apiKeysInput">Kunci API Gemini (Percuma)</label>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="inline-link">Dapatkan kunci ↗</a>
+        </div>
+        <textarea
+          id="apiKeysInput"
+          rows="3"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="Tampal kunci API Gemini di sini&#10;Satu kunci per baris untuk auto-tukar"
+        ></textarea>
+        <p class="field-hint">Disimpan secara tempatan di iPhone anda sahaja. Jika kunci pertama kena had kuota (429), SuaraAI akan automatik tukar ke kunci seterusnya.</p>
+      </div>
+
+      <!-- Model Selection -->
+      <div class="setting-group">
+        <label for="modelSelect">Model Suara AI</label>
+        <select id="modelSelect">
+          <option value="gemini-4-live">Gemini 4 Live (Percuma)</option>
+          <option value="gemini-live-1">Gemini Live 1 (Paid)</option>
+          <option value="custom">Model Custom...</option>
+        </select>
+        <input type="text" id="customModelInput" placeholder="contoh: gemini-4-live" hidden spellcheck="false" autocomplete="off" />
+      </div>
+
+      <!-- Voice Selection -->
+      <div class="setting-group">
+        <div class="group-head">
+          <label for="voiceSelect">Pilihan Suara AI</label>
+          <button type="button" class="text-btn" id="btnLoadVoices">Muat senarai penuh</button>
+        </div>
+        <select id="voiceSelect">
+          <option value="Fola">Fola (Lalai — Semula jadi)</option>
+          <option value="Aoede">Aoede (Mesra &amp; Cerah)</option>
+          <option value="Kore">Kore (Tegas &amp; Jelas)</option>
+          <option value="Puck">Puck (Ceria &amp; Santai)</option>
+          <option value="Charon">Charon (Tenang &amp; Dalam)</option>
+          <option value="Fenrir">Fenrir (Bersemangat)</option>
+          <option value="Leda">Leda (Lembut &amp; Muda)</option>
+          <option value="Orus">Orus (Mantap &amp; Profesional)</option>
+          <option value="Zephyr">Zephyr (Ringan &amp; Seimbang)</option>
+        </select>
+      </div>
+
+      <!-- Persona Selection -->
+      <div class="setting-group">
+        <label for="personaSelect">Personaliti (Bahasa Melayu)</label>
+        <select id="personaSelect">
+          <option value="kawan">Kawan Sembang (Santai &amp; Mesra)</option>
+          <option value="pembantu">Pembantu Pintar (Ringkas &amp; Tepat)</option>
+          <option value="tutor">Cikgu / Tutor (Penerangan Mudah)</option>
+          <option value="pencerita">Pencerita (Ekspresif &amp; Kreatif)</option>
+          <option value="custom">Arahan Sendiri...</option>
+        </select>
+        <textarea
+          id="systemPromptInput"
+          rows="4"
+          placeholder="Arahan sistem untuk AI dalam Bahasa Melayu..."
+        ></textarea>
+      </div>
+
+      <!-- Mic Mode & Thinking -->
+      <div class="setting-row-2">
+        <div class="setting-group">
+          <label for="micModeSelect">Mod Mikrofon</label>
+          <select id="micModeSelect">
+            <option value="auto">Auto</option>
+            <option value="ptt">Tekan cakap</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label for="thinkingSelect">Tahap Berfikir</label>
+          <select id="thinkingSelect">
+            <option value="MINIMAL">Minimal (Laju)</option>
+            <option value="LOW">Rendah</option>
+            <option value="MEDIUM">Sederhana</option>
+            <option value="HIGH">Tinggi</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Toggles -->
+      <div class="setting-group toggle-list">
+        <label class="toggle-item" for="autoReconnectToggle">
+          <span>
+            <strong>Mod Unlimited (Auto-Sambung)</strong>
+            <small>Mampatkan memori &amp; sambung semula automatik tanpa henti</small>
+          </span>
+          <input type="checkbox" id="autoReconnectToggle" checked />
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="toggle-item" for="wakeLockToggle">
+          <span>
+            <strong>Kekalkan Skrin Menyala</strong>
+            <small>Elak skrin iPhone 13 terkunci semasa berbual</small>
+          </span>
+          <input type="checkbox" id="wakeLockToggle" checked />
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="toggle-item" for="saveTranscriptToggle">
+          <span>
+            <strong>Simpan Sejarah Transkrip</strong>
+            <small>Simpan teks perbualan di peranti ini</small>
+          </span>
+          <input type="checkbox" id="saveTranscriptToggle" checked />
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+      </div>
+
+      <!-- Save Button -->
+      <button class="primary-action-btn" id="btnSaveSettings" type="button">Simpan Tetapan</button>
+
+      <!-- iPhone 13 Tip Card -->
+      <div class="info-card">
+        <h3>Tip Khas untuk iPhone 13</h3>
+        <ul>
+          <li>Guna <strong>Safari</strong> dan buka melalui link <strong>HTTPS</strong> supaya mikrofon dibenarkan.</li>
+          <li>Tekan ikon <strong>Kongsi → Tambah ke Skrin Utama</strong> untuk pasang seperti aplikasi biasa.</li>
+          <li>Jika tiada fon kepala (AirPods), gunakan mod <strong>Tekan untuk Cakap</strong> di tempat bising.</li>
+          <li>Suara perlahan? Naikkan kelantangan dan pastikan mod senyap fizikal iPhone tidak menghalang audio media.</li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+
+  <!-- First-time Onboarding Modal -->
+  <aside class="bottom-sheet" id="onboardingSheet" aria-label="Selamat datang ke SuaraAI" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="onboarding-content">
+      <img src="icons/icon-192.png" alt="Logo SuaraAI" class="onboarding-icon" width="64" height="64" />
+      <h2>Selamat Datang ke SuaraAI</h2>
+      <p>Berbual suara AI secara langsung dalam <strong>Bahasa Melayu</strong> tanpa had masa — terus dari iPhone anda.</p>
+
+      <ol class="onboarding-steps">
+        <li>Buka <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="inline-link">Google AI Studio ↗</a> &amp; log masuk Google.</li>
+        <li>Tekan <strong>Create API key</strong> (percuma, tiada kad diperlukan untuk Free Tier).</li>
+        <li>Tampal kunci di bawah — boleh tambah lebih dari satu kunci untuk sandaran automatik.</li>
+      </ol>
+
+      <div class="setting-group">
+        <label for="onboardingApiKey">Kunci API Gemini Anda</label>
+        <input type="password" id="onboardingApiKey" placeholder="AIza..." autocomplete="off" spellcheck="false" />
+      </div>
+
+      <button class="primary-action-btn" id="btnOnboardingSave" type="button">Simpan &amp; Mula</button>
+      <button class="text-btn center-btn" id="btnOnboardingSkip" type="button">Nanti dahulu</button>
+    </div>
+  </aside>
+
+  <script src="audio-engine.js"></script>
+  <script src="gemini-live.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
