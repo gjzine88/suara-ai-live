@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0D10" />
+  <meta name="description" content="Ruang 2 AI — Dua minda AI berbincang secara bebas, spontan, dan tanpa kompas dalam Bahasa Melayu." />
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ruang 2 AI" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+
+  <title>Ruang 2 AI — SuaraAI</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="arena.css" />
+</head>
+<body data-arena-state="idle">
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <main class="arena-shell">
+    <!-- Top Header -->
+    <header class="top-bar arena-top">
+      <div class="brand-group">
+        <a href="index.html" class="icon-btn small" aria-label="Kembali ke SuaraAI" title="Kembali">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <div class="brand-text">
+          <h1 class="app-title">Ruang 2 AI</h1>
+          <div class="status-meta">
+            <span class="status-dot" id="arenaStatusDot" aria-hidden="true"></span>
+            <span id="arenaStatusLabel">Sedia</span>
+            <span class="meta-sep">·</span>
+            <span class="session-timer" id="arenaTurnCounter">0 pusingan</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn small" id="btnToggleVoice" type="button" aria-label="Matikan suara" title="Suara 2 AI">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+        <button class="icon-btn small" id="btnCopyArena" type="button" aria-label="Salin transkrip 2 AI" title="Salin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+        </button>
+        <button class="icon-btn small" id="btnClearArena" type="button" aria-label="Padam perbualan" title="Padam">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          </svg>
+        </button>
+        <button class="icon-btn small" id="btnOpenConfig" type="button" aria-label="Tetapan Ruang 2 AI" title="Tetapan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Drift Map Strip -->
+    <div class="drift-strip" id="driftStrip" hidden>
+      <span class="drift-label">Jejak:</span>
+      <div class="drift-tags" id="driftTags"></div>
+    </div>
+
+    <!-- Setup Panel (hidden while actively running) -->
+    <section class="setup-panel" id="setupPanel">
+      <div class="setup-intro">
+        <p class="eyebrow">Eksperimen Perbualan Bebas</p>
+        <h2>Letak 1 percikan, biar 2 AI mengalir sendiri.</h2>
+        <p>Tiada paksaan kembali ke topik asal. Kedua-dua minda boleh melencong, berdebat jujur, dan melahirkan idea baharu secara spontan.</p>
+      </div>
+
+      <div class="setting-group">
+        <label for="topicInput">Topik / Percikan Awal (boleh kosongkan untuk bebas sepenuhnya)</label>
+        <textarea id="topicInput" rows="2" placeholder="Contoh: Kalau manusia &amp; AI cipta cara kerja baharu dari kosong..."></textarea>
+        <div class="spark-row" id="sparkRow"></div>
+      </div>
+
+      <div class="mind-pair">
+        <div class="mind-card a">
+          <div class="mind-badge">AI 1</div>
+          <input type="text" id="nameAInput" value="Ariz" aria-label="Nama AI 1" />
+          <select id="providerASelect" aria-label="Penyedia AI 1">
+            <option value="auto">Auto</option>
+            <option value="gemini">Gemini</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="groq">Groq</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="custom">Cloud / Custom</option>
+          </select>
+        </div>
+
+        <div class="mind-card b">
+          <div class="mind-badge">AI 2</div>
+          <input type="text" id="nameBInput" value="Sora" aria-label="Nama AI 2" />
+          <select id="providerBSelect" aria-label="Penyedia AI 2">
+            <option value="auto">Auto</option>
+            <option value="gemini">Gemini</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="groq">Groq</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="custom">Cloud / Custom</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="key-summary" id="keySummaryText">Menyemak kunci API...</p>
+      <button type="button" class="primary-action-btn" id="btnStartArena">Mula Perbincangan Bebas</button>
+    </section>
+
+    <!-- Conversation Stream -->
+    <section class="chat-stream" id="chatStream" aria-live="polite">
+      <div class="empty-prompt" id="emptyPrompt">
+        <p>Perbualan 2 AI akan muncul di sini.</p>
+        <span>Kamu boleh dengar macam podcast langsung, campak nota rawak bila-bila masa, atau tekan <strong>Kutip Idea</strong> untuk rumusan.</span>
+      </div>
+      <div class="typing-row" id="typingRow" hidden>
+        <span class="typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span id="typingLabel">Sedang berfikir...</span>
+      </div>
+    </section>
+
+    <!-- Emergent Ideas Card -->
+    <section class="ideas-card" id="ideasCard" hidden>
+      <div class="ideas-head">
+        <strong>Idea &amp; Arah Baharu yang Muncul</strong>
+        <button class="banner-close" id="btnCloseIdeas" type="button" aria-label="Tutup rumusan idea">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="ideas-body" id="ideasBody"></div>
+    </section>
+
+    <!-- Active Controls -->
+    <footer class="arena-footer">
+      <form class="nudge-form" id="nudgeForm" hidden>
+        <input type="text" id="nudgeInput" placeholder="Campak nota atau soalan rawak..." autocomplete="off" enterkeyhint="send" />
+        <button type="submit" class="send-btn" aria-label="Hantar nota">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
+
+      <div class="dock-bar" id="dockBar" hidden>
+        <button type="button" class="dock-action" id="btnPauseResume">Jeda</button>
+        <button type="button" class="dock-action accent" id="btnExtractIdeas">Kutip Idea</button>
+        <button type="button" class="dock-action danger" id="btnStopArena">Ubah Topik</button>
+      </div>
+    </footer>
+  </main>
+
+  <div class="toast" id="arenaToast" role="status" aria-live="polite" hidden></div>
+  <div class="sheet-backdrop" id="arenaBackdrop" hidden></div>
+
+  <!-- Arena Config Sheet -->
+  <aside class="bottom-sheet tall" id="configSheet" aria-label="Tetapan Ruang 2 AI" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <h2>Tetapan Ruang 2 AI</h2>
+      <button class="icon-btn small" id="btnCloseConfig" type="button" aria-label="Tutup tetapan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="sheet-body settings-form">
+      <div class="setting-group">
+        <label for="traitAInput">Perwatakan AI 1</label>
+        <textarea id="traitAInput" rows="3"></textarea>
+      </div>
+
+      <div class="setting-group">
+        <label for="traitBInput">Perwatakan AI 2</label>
+        <textarea id="traitBInput" rows="3"></textarea>
+      </div>
+
+      <div class="setting-row-2">
+        <div class="setting-group">
+          <label for="paceSelect">Jeda Pusingan</label>
+          <select id="paceSelect">
+            <option value="1200">Laju (1.2s)</option>
+            <option value="2800">Santai (2.8s)</option>
+            <option value="5000">Jimat Kuota (5s)</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label for="maxTurnsSelect">Had Pusingan</label>
+          <select id="maxTurnsSelect">
+            <option value="10">10 pusingan</option>
+            <option value="20">20 pusingan</option>
+            <option value="50">50 pusingan</option>
+            <option value="0">Tanpa Had</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="group-head">
+          <label for="tempRange">Tahap Spontan / Liar (Temperature)</label>
+          <span class="badge-pill" id="tempValue">1.05</span>
+        </div>
+        <input type="range" id="tempRange" min="0.4" max="1.6" step="0.05" value="1.05" class="arena-range" />
+      </div>
+
+      <div class="setting-group toggle-list">
+        <label class="toggle-item" for="freeDriftToggle">
+          <span>
+            <strong>Mod Bebas Tanpa Kompas</strong>
+            <small>Tiada paksaan kembali ke topik asal selepas percikan pertama</small>
+          </span>
+          <input type="checkbox" id="freeDriftToggle" checked />
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="toggle-item" for="voiceToggleSheet">
+          <span>
+            <strong>Suara 2 AI (Podcast Langsung)</strong>
+            <small>Baca kuat-kuat dengan nada berbeza untuk setiap AI</small>
+          </span>
+          <input type="checkbox" id="voiceToggleSheet" checked />
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+      </div>
+
+      <button type="button" class="primary-action-btn" id="btnSaveConfig">Simpan Tetapan</button>
+      <button type="button" class="secondary-action-btn" id="btnCopyHandoffArena">Salin Transkrip &amp; Arahan</button>
+      <p class="field-hint">Ruang 2 AI berkongsi semua kunci API yang sudah disimpan dalam halaman utama <a href="index.html" class="inline-link">SuaraAI → Tetapan</a>.</p>
+    </div>
+  </aside>
+
+  <script src="gemini-live.js"></script>
+  <script src="fallback-chat.js"></script>
+  <script src="arena.js"></script>
+</body>
+</html>
