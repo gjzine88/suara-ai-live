@@ -1,4 +1,4 @@
-const CACHE_NAME = 'suara-ai-shell-v1';
+const CACHE_NAME = 'suara-ai-shell-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const SHELL_ASSETS = [
   './app.js',
   './audio-engine.js',
   './gemini-live.js',
+  './fallback-chat.js',
   './pcm-worklet.js',
   './manifest.json',
   './icons/icon-192.png',

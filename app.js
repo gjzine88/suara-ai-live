@@ -48,6 +48,17 @@
     autoReconnect: true,
     wakeLock: true,
     saveTranscript: true,
+    autoFallback: true,
+    fallbackProvider: 'auto', // 'auto' | 'openrouter' | 'groq' | 'deepseek' | 'custom'
+    openrouterKey: '',
+    openrouterModel: 'openrouter/free',
+    groqKey: '',
+    groqModel: 'openai/gpt-oss-120b',
+    deepseekKey: '',
+    deepseekModel: 'deepseek-flash',
+    customEndpoint: '',
+    customApiKey: '',
+    customFallbackModel: '',
   };
 
   // =========================================================================
@@ -66,6 +77,16 @@
     liveCaption: $('liveCaption'),
     orbButton: $('orbButton'),
     orbCanvas: $('orbCanvas'),
+
+    fallbackActiveBar: $('fallbackActiveBar'),
+    fallbackActiveLabel: $('fallbackActiveLabel'),
+    btnRetryGemini: $('btnRetryGemini'),
+    limitRecoveryCard: $('limitRecoveryCard'),
+    limitCardTitle: $('limitCardTitle'),
+    limitCardCopy: $('limitCardCopy'),
+    btnDismissLimitCard: $('btnDismissLimitCard'),
+    btnLimitCopyHandoff: $('btnLimitCopyHandoff'),
+    btnLimitOpenSettings: $('btnLimitOpenSettings'),
 
     iosInstallBanner: $('iosInstallBanner'),
     btnDismissInstall: $('btnDismissInstall'),
@@ -87,6 +108,7 @@
     transcriptSheet: $('transcriptSheet'),
     transcriptList: $('transcriptList'),
     transcriptEmpty: $('transcriptEmpty'),
+    btnCopyHandoff: $('btnCopyHandoff'),
     btnCopyTranscript: $('btnCopyTranscript'),
     btnDownloadTranscript: $('btnDownloadTranscript'),
     btnClearTranscript: $('btnClearTranscript'),
@@ -106,6 +128,21 @@
     autoReconnectToggle: $('autoReconnectToggle'),
     wakeLockToggle: $('wakeLockToggle'),
     saveTranscriptToggle: $('saveTranscriptToggle'),
+    autoFallbackToggle: $('autoFallbackToggle'),
+    fallbackSettingsSection: $('fallbackSettingsSection'),
+    fallbackProviderSelect: $('fallbackProviderSelect'),
+    fallbackCountBadge: $('fallbackCountBadge'),
+    openrouterKeyInput: $('openrouterKeyInput'),
+    openrouterModelInput: $('openrouterModelInput'),
+    groqKeyInput: $('groqKeyInput'),
+    groqModelInput: $('groqModelInput'),
+    deepseekKeyInput: $('deepseekKeyInput'),
+    deepseekModelInput: $('deepseekModelInput'),
+    customEndpointInput: $('customEndpointInput'),
+    customApiKeyInput: $('customApiKeyInput'),
+    customFallbackModelInput: $('customFallbackModelInput'),
+    btnStartFallbackManual: $('btnStartFallbackManual'),
+    btnSettingsCopyHandoff: $('btnSettingsCopyHandoff'),
     btnSaveSettings: $('btnSaveSettings'),
 
     onboardingSheet: $('onboardingSheet'),
@@ -116,7 +153,9 @@
 
   let settings = loadSettings();
   let transcript = settings.saveTranscript ? loadTranscript() : [];
-  let appState = 'idle'; // idle | connecting | reconnecting | listening | speaking | muted | error
+  let appState = 'idle'; // idle | connecting | reconnecting | listening | thinking | speaking | muted | error
+  let activeMode = 'gemini'; // 'gemini' | 'fallback'
+  let lastLimitReason = '';
   let callActive = false;
   let isMuted = false;
   let isPttHolding = false;
@@ -153,12 +192,12 @@
   // =========================================================================
   const audio = new window.AudioEngine({
     onPcmChunk: (base64Pcm16k) => {
-      if (!callActive || isMuted) return;
+      if (!callActive || isMuted || activeMode !== 'gemini') return;
       if (settings.micMode === 'ptt' && !isPttHolding) return;
       gemini.sendAudioChunk(base64Pcm16k);
     },
     onOutputStateChange: (playing) => {
-      if (!callActive) return;
+      if (!callActive || activeMode !== 'gemini') return;
       if (playing) {
         setState('speaking');
       } else if (isMuted || (settings.micMode === 'ptt' && !isPttHolding)) {
@@ -171,6 +210,7 @@
 
   const gemini = new window.GeminiLiveClient({
     onStatus: (status) => {
+      if (activeMode !== 'gemini') return;
       if (status === 'connecting') {
         setState('connecting');
       } else if (status === 'reconnecting') {
@@ -196,9 +236,10 @@
       }
     },
     onAudio: (base64Pcm24k) => {
-      audio.queuePcm24k(base64Pcm24k);
+      if (activeMode === 'gemini') audio.queuePcm24k(base64Pcm24k);
     },
     onInterrupted: () => {
+      if (activeMode !== 'gemini') return;
       audio.flushPlayback();
       currentAiBubble = null;
       if (callActive && !isMuted) {
@@ -218,6 +259,16 @@
     onKeyRotated: () => {
       updateKeyChip();
     },
+    onAllKeysExhausted: (reason) => {
+      lastLimitReason = reason || 'Had kuota Gemini dicapai (429).';
+      const backups = window.SuaraFallback.getConfiguredProviders(settings);
+      if (settings.autoFallback && backups.length > 0) {
+        switchToFallbackMode(lastLimitReason);
+        return true;
+      }
+      showLimitRecoveryCard(lastLimitReason);
+      return false;
+    },
     onNotice: (msg) => {
       showToast(msg, 'info', 3000);
     },
@@ -234,6 +285,55 @@
         .join('\n');
       return recent;
     },
+  });
+
+  const fallbackChat = new window.FallbackChatClient({
+    onStatus: (status) => {
+      if (activeMode !== 'fallback') return;
+      if (status === 'listening' || status === 'ready') {
+        setState('listening');
+        el.connectionLabel.textContent = 'Sandaran';
+      } else if (status === 'thinking') {
+        setState('thinking');
+        el.connectionLabel.textContent = 'Sandaran';
+      } else if (status === 'speaking') {
+        setState('speaking');
+        el.connectionLabel.textContent = 'Sandaran';
+      } else if (status === 'muted') {
+        setState('muted');
+        el.connectionLabel.textContent = 'Sandaran';
+      } else if (status === 'closed') {
+        if (!callActive) setState('idle');
+      } else if (status === 'error') {
+        setState('error');
+      }
+    },
+    onProviderChanged: (provider) => {
+      if (!provider) return;
+      el.fallbackActiveLabel.textContent = `Sandaran: ${provider.label}`;
+      updateKeyChip();
+    },
+    onUserText: (text) => {
+      addTranscriptEntry('user', text);
+      el.liveCaption.textContent = text;
+    },
+    onAiText: (text) => {
+      addTranscriptEntry('ai', text);
+      el.liveCaption.textContent = text;
+    },
+    onNotice: (msg) => {
+      showToast(msg, 'info', 3400);
+    },
+    onError: (msg) => {
+      showToast(msg, 'error', 5200);
+      el.stateLabel.textContent = msg;
+      addTranscriptEntry('system', msg);
+    },
+    onAllExhausted: (reason) => {
+      lastLimitReason = reason;
+      showLimitRecoveryCard(reason);
+    },
+    getHistory: () => transcript,
   });
 
   // =========================================================================
@@ -253,8 +353,10 @@
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
-    // Show friendly onboarding on first launch if no API key saved
-    if (window.SuaraUtils.parseApiKeys(settings.apiKeysRaw).length === 0) {
+    // Show friendly onboarding on first launch only if neither Gemini nor fallback key is saved
+    const hasGemini = window.SuaraUtils.parseApiKeys(settings.apiKeysRaw).length > 0;
+    const hasFallback = window.SuaraFallback.getConfiguredProviders(settings).length > 0;
+    if (!hasGemini && !hasFallback) {
       setTimeout(() => openSheet(el.onboardingSheet), 400);
     }
 
@@ -310,9 +412,25 @@
   // =========================================================================
   // Call Lifecycle
   // =========================================================================
-  async function startCall() {
-    const keys = window.SuaraUtils.parseApiKeys(settings.apiKeysRaw);
-    if (keys.length === 0) {
+  async function startCall(forceMode = null) {
+    const geminiKeys = window.SuaraUtils.parseApiKeys(settings.apiKeysRaw);
+    const fallbackProviders = window.SuaraFallback.getConfiguredProviders(settings);
+
+    if (forceMode === 'fallback') {
+      if (fallbackProviders.length === 0) {
+        showToast('Sila masukkan sekurang-kurangnya satu kunci alternatif (OpenRouter/Groq/DeepSeek/Cloud).', 'error', 4200);
+        openSheet(el.settingsSheet);
+        return;
+      }
+      startFallbackSession('Mod sandaran dipilih secara manual.');
+      return;
+    }
+
+    if (geminiKeys.length === 0) {
+      if (fallbackProviders.length > 0) {
+        startFallbackSession('Tiada kunci Gemini — guna Mod Sandaran.');
+        return;
+      }
       openSheet(el.onboardingSheet);
       return;
     }
@@ -323,6 +441,11 @@
       el.stateLabel.textContent = 'Buka melalui HTTPS untuk guna mikrofon';
       return;
     }
+
+    hideLimitRecoveryCard();
+    el.fallbackActiveBar.hidden = true;
+    fallbackChat.stop();
+    activeMode = 'gemini';
 
     haptic(15);
     callActive = true;
@@ -384,6 +507,95 @@
     }
   }
 
+  function startFallbackSession(reasonText) {
+    hideLimitRecoveryCard();
+    gemini.stop();
+    audio.shutdown();
+
+    activeMode = 'fallback';
+    callActive = true;
+    isMuted = false;
+    isPttHolding = false;
+    currentUserBubble = null;
+    currentAiBubble = null;
+
+    updateCallUi(true);
+    el.pttButton.hidden = settings.micMode !== 'ptt';
+    el.btnMute.disabled = settings.micMode === 'ptt';
+    el.fallbackActiveBar.hidden = false;
+
+    const ok = fallbackChat.start({
+      ...settings,
+      systemPrompt: settings.systemPrompt || PERSONAS.kawan.prompt,
+    });
+    if (!ok) {
+      showLimitRecoveryCard(reasonText || 'Tiada kunci alternatif dikonfigurasi.');
+      stopCall(true);
+      setState('error');
+      return;
+    }
+
+    const activeProvider = fallbackChat.getCurrentProvider();
+    if (activeProvider) {
+      el.fallbackActiveLabel.textContent = `Sandaran: ${activeProvider.label}`;
+      addTranscriptEntry('system', `Auto-tukar ke Mod Sandaran (${activeProvider.label}). ${reasonText || ''}`.trim());
+      showToast(`Menggunakan alternatif: ${activeProvider.label}`, 'info', 3600);
+    }
+
+    // Open text bar automatically if browser SpeechRecognition is unavailable
+    if (!fallbackChat.isSpeechRecognitionSupported()) {
+      el.textComposeForm.hidden = false;
+    }
+
+    updateKeyChip();
+    startTimer();
+  }
+
+  function switchToFallbackMode(reason) {
+    if (!callActive) {
+      callActive = true;
+      startTimer();
+    }
+    audio.shutdown();
+    activeMode = 'fallback';
+    el.fallbackActiveBar.hidden = false;
+    hideLimitRecoveryCard();
+
+    const ok = fallbackChat.start({
+      ...settings,
+      systemPrompt: settings.systemPrompt || PERSONAS.kawan.prompt,
+    });
+    if (!ok) {
+      showLimitRecoveryCard(reason);
+      stopCall(true);
+      setState('error');
+      return;
+    }
+
+    el.pttButton.hidden = settings.micMode !== 'ptt';
+    el.btnMute.disabled = settings.micMode === 'ptt';
+    const p = fallbackChat.getCurrentProvider();
+    const label = p ? p.label : 'Alternatif';
+    el.fallbackActiveLabel.textContent = `Sandaran: ${label}`;
+    addTranscriptEntry('system', `Semua kunci Gemini penuh. Bertukar ke ${label} (Mod Sandaran).`);
+    showToast(`Kunci Gemini penuh — terus sambung guna ${label}!`, 'info', 4200);
+    if (!fallbackChat.isSpeechRecognitionSupported()) {
+      el.textComposeForm.hidden = false;
+    }
+    updateKeyChip();
+  }
+
+  function showLimitRecoveryCard(reason) {
+    lastLimitReason = reason || 'Had kuota dicapai.';
+    el.limitCardTitle.textContent = 'Had kuota dicapai — guna alternatif';
+    el.limitCardCopy.textContent = `${lastLimitReason} Salin arahan untuk sambung di akaun kedua AI Studio, Cloud, atau DeepSeek — atau masukkan kunci sandaran.`;
+    el.limitRecoveryCard.hidden = false;
+  }
+
+  function hideLimitRecoveryCard() {
+    el.limitRecoveryCard.hidden = true;
+  }
+
   function stopCall(keepErrorState = false) {
     callActive = false;
     isMuted = false;
@@ -392,12 +604,16 @@
     currentAiBubble = null;
 
     gemini.stop();
+    fallbackChat.stop();
     audio.shutdown();
     stopTimer();
 
+    activeMode = 'gemini';
+    el.fallbackActiveBar.hidden = true;
     el.pttButton.hidden = true;
     el.pttButton.classList.remove('is-holding');
     updateCallUi(false);
+    updateKeyChip();
 
     if (!keepErrorState) {
       haptic(10);
@@ -409,8 +625,13 @@
     if (!callActive) return;
     haptic(8);
     isMuted = !isMuted;
-    audio.setMuted(isMuted);
-    gemini.notifyMuteState(isMuted);
+
+    if (activeMode === 'fallback') {
+      fallbackChat.setMuted(isMuted);
+    } else {
+      audio.setMuted(isMuted);
+      gemini.notifyMuteState(isMuted);
+    }
 
     el.btnMute.classList.toggle('is-active', isMuted);
     el.btnMute.querySelector('.icon-mic-on').hidden = isMuted;
@@ -419,7 +640,7 @@
 
     if (isMuted) {
       setState('muted');
-    } else if (audio.isPlaying) {
+    } else if ((activeMode === 'gemini' && audio.isPlaying) || (activeMode === 'fallback' && fallbackChat.isSpeaking)) {
       setState('speaking');
     } else {
       setState('listening');
@@ -450,18 +671,20 @@
     document.body.setAttribute('data-state', next);
 
     const root = document.documentElement;
+    const isFallback = activeMode === 'fallback';
     const labels = {
       idle: { conn: 'Sedia', state: 'Tekan butang hijau untuk mula berbual', tint: 'rgba(52, 211, 153, 0.13)' },
       connecting: { conn: 'Menyambung', state: 'Menyambung ke SuaraAI...', tint: 'rgba(251, 146, 60, 0.14)' },
       reconnecting: { conn: 'Sambung semula', state: 'Menyambung semula tanpa henti...', tint: 'rgba(251, 146, 60, 0.16)' },
       listening: {
-        conn: 'Live',
+        conn: isFallback ? 'Sandaran' : 'Live',
         state: settings.micMode === 'ptt' ? 'Tekan & tahan bar di bawah untuk bercakap' : 'Saya mendengar...',
         tint: 'rgba(45, 212, 191, 0.17)',
       },
-      speaking: { conn: 'Live', state: 'SuaraAI sedang bercakap...', tint: 'rgba(245, 185, 113, 0.18)' },
+      thinking: { conn: 'Sandaran', state: 'Sedang memproses jawapan...', tint: 'rgba(245, 185, 113, 0.16)' },
+      speaking: { conn: isFallback ? 'Sandaran' : 'Live', state: 'SuaraAI sedang bercakap...', tint: 'rgba(245, 185, 113, 0.18)' },
       muted: {
-        conn: settings.micMode === 'ptt' ? 'Live (PTT)' : 'Senyap',
+        conn: isFallback ? 'Sandaran' : settings.micMode === 'ptt' ? 'Live (PTT)' : 'Senyap',
         state: settings.micMode === 'ptt' ? 'Tekan & tahan untuk bercakap' : 'Mikrofon disenyapkan',
         tint: 'rgba(156, 165, 179, 0.08)',
       },
@@ -476,7 +699,7 @@
     root.style.setProperty('--orb-tint', meta.tint);
 
     // Update target orb color palette smoothly
-    if (next === 'speaking') {
+    if (next === 'speaking' || next === 'thinking') {
       orb.colors = { r1: 245, g1: 185, b1: 113, r2: 235, g2: 148, b2: 88, r3: 52, g3: 211, b3: 153 };
     } else if (next === 'listening') {
       orb.colors = { r1: 45, g1: 212, b1: 191, r2: 52, g2: 211, b2: 153, r3: 245, g3: 185, b3: 113 };
@@ -642,6 +865,35 @@
     el.autoReconnectToggle.checked = settings.autoReconnect;
     el.wakeLockToggle.checked = settings.wakeLock;
     el.saveTranscriptToggle.checked = settings.saveTranscript;
+    el.autoFallbackToggle.checked = settings.autoFallback;
+    el.fallbackProviderSelect.value = settings.fallbackProvider || 'auto';
+    el.openrouterKeyInput.value = settings.openrouterKey || '';
+    el.openrouterModelInput.value = settings.openrouterModel || 'openrouter/free';
+    el.groqKeyInput.value = settings.groqKey || '';
+    el.groqModelInput.value = settings.groqModel || 'openai/gpt-oss-120b';
+    el.deepseekKeyInput.value = settings.deepseekKey || '';
+    el.deepseekModelInput.value = settings.deepseekModel || 'deepseek-flash';
+    el.customEndpointInput.value = settings.customEndpoint || '';
+    el.customApiKeyInput.value = settings.customApiKey || '';
+    el.customFallbackModelInput.value = settings.customFallbackModel || '';
+    updateFallbackCountBadge();
+  }
+
+  function updateFallbackCountBadge() {
+    const count = window.SuaraFallback.getConfiguredProviders({
+      fallbackProvider: el.fallbackProviderSelect.value,
+      openrouterKey: el.openrouterKeyInput.value,
+      openrouterModel: el.openrouterModelInput.value,
+      groqKey: el.groqKeyInput.value,
+      groqModel: el.groqModelInput.value,
+      deepseekKey: el.deepseekKeyInput.value,
+      deepseekModel: el.deepseekModelInput.value,
+      customEndpoint: el.customEndpointInput.value,
+      customApiKey: el.customApiKeyInput.value,
+      customFallbackModel: el.customFallbackModelInput.value,
+    }).length;
+    el.fallbackCountBadge.textContent = count > 0 ? `${count} sedia` : '0 sedia';
+    el.fallbackCountBadge.classList.toggle('is-empty', count === 0);
   }
 
   function ensureOption(select, value) {
@@ -662,18 +914,27 @@
   }
 
   function updateKeyChip() {
+    if (callActive && activeMode === 'fallback') {
+      const p = fallbackChat.getCurrentProvider();
+      el.keySlotLabel.textContent = p ? `Sandaran: ${p.label}` : 'Mod Sandaran';
+      return;
+    }
+
     const keys = window.SuaraUtils.parseApiKeys(settings.apiKeysRaw);
+    const backupCount = window.SuaraFallback.getConfiguredProviders(settings).length;
+    const backupSuffix = backupCount > 0 ? ` + ${backupCount} sandaran` : '';
+
     if (keys.length === 0) {
-      el.keySlotLabel.textContent = 'Tiada kunci API';
+      el.keySlotLabel.textContent = backupCount > 0 ? `${backupCount} sandaran sedia` : 'Tiada kunci API';
     } else if (keys.length === 1) {
-      el.keySlotLabel.textContent = '1 kunci sedia';
+      el.keySlotLabel.textContent = `1 kunci${backupSuffix}`;
     } else {
       const idx = callActive ? gemini.getCurrentKeyInfo().index + 1 : 1;
-      el.keySlotLabel.textContent = `Kunci #${idx}/${keys.length}`;
+      el.keySlotLabel.textContent = `Kunci #${idx}/${keys.length}${backupSuffix}`;
     }
   }
 
-  function saveSettingsFromForm() {
+  function readSettingsFormIntoObject() {
     settings.apiKeysRaw = el.apiKeysInput.value.trim();
     settings.model = el.modelSelect.value;
     settings.customModel = el.customModelInput.value.trim();
@@ -685,9 +946,24 @@
     settings.autoReconnect = el.autoReconnectToggle.checked;
     settings.wakeLock = el.wakeLockToggle.checked;
     settings.saveTranscript = el.saveTranscriptToggle.checked;
+    settings.autoFallback = el.autoFallbackToggle.checked;
+    settings.fallbackProvider = el.fallbackProviderSelect.value || 'auto';
+    settings.openrouterKey = el.openrouterKeyInput.value.trim();
+    settings.openrouterModel = el.openrouterModelInput.value.trim() || 'openrouter/free';
+    settings.groqKey = el.groqKeyInput.value.trim();
+    settings.groqModel = el.groqModelInput.value.trim() || 'openai/gpt-oss-120b';
+    settings.deepseekKey = el.deepseekKeyInput.value.trim();
+    settings.deepseekModel = el.deepseekModelInput.value.trim() || 'deepseek-flash';
+    settings.customEndpoint = el.customEndpointInput.value.trim();
+    settings.customApiKey = el.customApiKeyInput.value.trim();
+    settings.customFallbackModel = el.customFallbackModelInput.value.trim();
+  }
 
+  function saveSettingsFromForm() {
+    readSettingsFormIntoObject();
     persistSettings();
     updateChips();
+    updateFallbackCountBadge();
 
     if (!settings.saveTranscript) {
       localStorage.removeItem(STORAGE_TRANSCRIPT);
@@ -698,7 +974,11 @@
     if (callActive) {
       el.pttButton.hidden = settings.micMode !== 'ptt';
       el.btnMute.disabled = settings.micMode === 'ptt';
-      audio.setMuted(settings.micMode === 'ptt' ? !isPttHolding : isMuted);
+      if (activeMode === 'gemini') {
+        audio.setMuted(settings.micMode === 'ptt' ? !isPttHolding : isMuted);
+      } else {
+        fallbackChat.setMuted(settings.micMode === 'ptt' ? !isPttHolding : isMuted);
+      }
       if (settings.wakeLock) audio.requestWakeLock().catch(() => {});
       else audio.releaseWakeLock().catch(() => {});
       showToast('Tetapan disimpan. Mulakan semula sesi untuk tukar suara/model.', 'success', 3200);
@@ -706,6 +986,42 @@
       showToast('Tetapan berjaya disimpan.', 'success', 2000);
     }
     closeSheets();
+  }
+
+  async function copyTextSafe(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (__) {
+        return false;
+      }
+    }
+  }
+
+  async function copyHandoffPrompt() {
+    const promptText = window.SuaraFallback.buildHandoffPrompt({
+      systemPrompt: settings.systemPrompt || PERSONAS.kawan.prompt,
+      transcript,
+      reason: lastLimitReason || '',
+    });
+    const ok = await copyTextSafe(promptText);
+    if (ok) {
+      showToast('Arahan sambungan disalin! Tampal di AI Studio akaun kedua, Cloud, atau DeepSeek.', 'success', 3600);
+    } else {
+      showToast('Gagal menyalin arahan.', 'error');
+    }
   }
 
   // =========================================================================
@@ -762,10 +1078,27 @@
       else startCall();
     });
 
+    el.btnRetryGemini.addEventListener('click', () => {
+      startCall('gemini');
+    });
+
+    el.btnDismissLimitCard.addEventListener('click', hideLimitRecoveryCard);
+    el.btnLimitCopyHandoff.addEventListener('click', copyHandoffPrompt);
+    el.btnLimitOpenSettings.addEventListener('click', () => {
+      applySettingsToForm();
+      openSheet(el.settingsSheet);
+      setTimeout(() => {
+        el.fallbackSettingsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 280);
+    });
+
     el.orbButton.addEventListener('click', () => {
       if (!callActive) {
         startCall();
-      } else if (audio.isPlaying) {
+      } else if (activeMode === 'fallback' && fallbackChat.isSpeaking) {
+        fallbackChat.interrupt();
+        haptic(12);
+      } else if (activeMode === 'gemini' && audio.isPlaying) {
         // Quick tap on orb during AI speech interrupts (barge-in)
         audio.flushPlayback();
         setState('listening');
@@ -791,12 +1124,20 @@
       if (!text) return;
       if (!callActive) {
         await startCall();
-        setTimeout(() => {
-          if (gemini.sendText(text)) {
-            addTranscriptEntry('user', text);
-            el.liveCaption.textContent = text;
-          }
-        }, 900);
+        if (activeMode === 'fallback') {
+          fallbackChat.sendMessage(text);
+        } else {
+          setTimeout(() => {
+            if (activeMode === 'fallback') {
+              fallbackChat.sendMessage(text);
+            } else if (gemini.sendText(text)) {
+              addTranscriptEntry('user', text);
+              el.liveCaption.textContent = text;
+            }
+          }, 900);
+        }
+      } else if (activeMode === 'fallback') {
+        await fallbackChat.sendMessage(text);
       } else if (gemini.sendText(text)) {
         addTranscriptEntry('user', text);
         el.liveCaption.textContent = text;
@@ -814,9 +1155,13 @@
       isPttHolding = true;
       el.pttButton.classList.add('is-holding');
       el.pttLabel.textContent = 'Lepaskan untuk hantar';
-      audio.flushPlayback();
-      audio.setMuted(false);
-      gemini.notifyMuteState(false);
+      if (activeMode === 'fallback') {
+        fallbackChat.startPttHold();
+      } else {
+        audio.flushPlayback();
+        audio.setMuted(false);
+        gemini.notifyMuteState(false);
+      }
       setState('listening');
       haptic(10);
     };
@@ -826,8 +1171,12 @@
       isPttHolding = false;
       el.pttButton.classList.remove('is-holding');
       el.pttLabel.textContent = 'Tekan & tahan untuk bercakap';
-      audio.setMuted(true);
-      gemini.notifyMuteState(true);
+      if (activeMode === 'fallback') {
+        fallbackChat.endPttHold();
+      } else {
+        audio.setMuted(true);
+        gemini.notifyMuteState(true);
+      }
       setState('muted');
     };
     el.pttButton.addEventListener('pointerdown', pttStart);
@@ -855,6 +1204,29 @@
       if (p) el.systemPromptInput.value = p.prompt;
     });
 
+    [
+      el.fallbackProviderSelect,
+      el.openrouterKeyInput,
+      el.groqKeyInput,
+      el.deepseekKeyInput,
+      el.customEndpointInput,
+      el.customApiKeyInput,
+      el.customFallbackModelInput,
+    ].forEach((input) => {
+      input.addEventListener('input', updateFallbackCountBadge);
+      input.addEventListener('change', updateFallbackCountBadge);
+    });
+
+    el.btnStartFallbackManual.addEventListener('click', () => {
+      readSettingsFormIntoObject();
+      persistSettings();
+      updateChips();
+      updateFallbackCountBadge();
+      closeSheets();
+      startCall('fallback');
+    });
+
+    el.btnSettingsCopyHandoff.addEventListener('click', copyHandoffPrompt);
     el.btnSaveSettings.addEventListener('click', saveSettingsFromForm);
 
     el.btnLoadVoices.addEventListener('click', async () => {
@@ -898,6 +1270,8 @@
     });
 
     // Transcript actions
+    el.btnCopyHandoff.addEventListener('click', copyHandoffPrompt);
+
     el.btnCopyTranscript.addEventListener('click', async () => {
       if (transcript.length === 0) {
         showToast('Tiada transkrip untuk disalin.', 'info');
@@ -907,12 +1281,8 @@
         .filter((t) => t.role !== 'system')
         .map((t) => `[${t.time}] ${t.role === 'user' ? 'Anda' : 'SuaraAI'}: ${t.text}`)
         .join('\n\n');
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast('Transkrip berjaya disalin.', 'success');
-      } catch (_) {
-        showToast('Gagal menyalin transkrip.', 'error');
-      }
+      const ok = await copyTextSafe(text);
+      showToast(ok ? 'Transkrip berjaya disalin.' : 'Gagal menyalin transkrip.', ok ? 'success' : 'error');
     });
 
     el.btnDownloadTranscript.addEventListener('click', () => {
@@ -994,10 +1364,16 @@
 
     // Sample audio amplitude based on state
     if (appState === 'speaking') {
-      orb.targetAmp = Math.max(0.18, audio.getOutputLevel());
+      orb.targetAmp =
+        activeMode === 'fallback'
+          ? 0.24 + Math.abs(Math.sin(orb.phase * 2.4)) * 0.16
+          : Math.max(0.18, audio.getOutputLevel());
     } else if (appState === 'listening') {
-      orb.targetAmp = Math.max(0.06, audio.getInputLevel());
-    } else if (appState === 'connecting' || appState === 'reconnecting') {
+      orb.targetAmp =
+        activeMode === 'fallback'
+          ? 0.1 + Math.sin(orb.phase * 1.4) * 0.04
+          : Math.max(0.06, audio.getInputLevel());
+    } else if (appState === 'connecting' || appState === 'reconnecting' || appState === 'thinking') {
       orb.targetAmp = 0.14 + Math.sin(orb.phase * 2.6) * 0.06;
     } else {
       orb.targetAmp = 0.025;

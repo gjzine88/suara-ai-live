@@ -4,7 +4,9 @@ Aplikasi web progresif (PWA) suara AI masa nyata (*Live Voice*) **tanpa had masa
 
 ## Ciri-Ciri Utama
 - **Sesi Unlimited**: Menggunakan `contextWindowCompression` (*sliding window*) + `sessionResumption` automatik apabila server menghantar `GoAway` atau internet bertukar WiFi ↔ 5G.
-- **Auto-Tukar Kunci API (Multi-Key Rotation)**: Boleh letak lebih daripada 1 kunci API Gemini (satu per baris). Jika kunci pertama kena had kuota (`429`), aplikasi automatik tukar ke kunci seterusnya dan teruskan perbualan dengan ringkasan konteks.
+- **Auto-Tukar Kunci API (Multi-Key Rotation)**: Boleh letak lebih daripada 1 kunci API Gemini (termasuk dari akaun AI Studio berbeza, satu per baris). Jika kunci pertama kena had kuota (`429`), aplikasi automatik tukar ke kunci seterusnya dan teruskan perbualan dengan ringkasan konteks.
+- **Alternatif Bila Limit (Mod Sandaran Automatik)**: Apabila semua kunci Gemini penuh, SuaraAI boleh automatik bertukar ke penyedia alternatif (**OpenRouter**, **Groq**, **DeepSeek**, atau **Cloud / Custom OpenAI-compatible**) dengan input suara & suara sintesis Safari iPhone 13 serta bar **Taip**, tanpa kehilangan konteks perbualan.
+- **Salin Arahan (Handoff)**: Butang **Arahan** dalam Transkrip, Tetapan, dan kad had kuota menyalin arahan sistem + ringkasan perbualan terakhir supaya mudah disambung terus di akaun kedua AI Studio, Cloud, DeepSeek, atau tab iPhone 13 lain.
 - **100% Bahasa Melayu**: Semua UI, persona (*Kawan Sembang*, *Pembantu Pintar*, *Cikgu / Tutor*, *Pencerita*), dan arahan sistem dioptimumkan untuk Bahasa Melayu yang semula jadi.
 - **Dioptimumkan untuk iPhone 13**:
   - Sokongan *safe-area* notch & *home bar* (`viewport-fit=cover`, `100dvh`)
@@ -49,8 +51,9 @@ Aplikasi web progresif (PWA) suara AI masa nyata (*Live Voice*) **tanpa had masa
 - `app.js` — Kawalan UI, *fluid orb* 60fps, transkrip & tetapan
 - `audio-engine.js` — Enjin audio khas iOS Safari (16kHz in / 24kHz out)
 - `pcm-worklet.js` — Pemproses `AudioWorklet` *downsampling*
-- `gemini-live.js` — Klien WebSocket `BidiGenerateContent` dengan auto-reconnect & multi-key
+- `gemini-live.js` — Klien WebSocket `BidiGenerateContent` dengan auto-reconnect, multi-key & kesan had kuota
+- `fallback-chat.js` — Enjin Mod Sandaran (OpenRouter, Groq, DeepSeek, Cloud/Custom) + jambatan suara Web Speech & *handoff prompt*
 - `manifest.json` & `sw.js` — Sokongan PWA & *offline app shell*
 - `icons/` — Ikon PNG untuk iPhone Home Screen
 
-> **Nota Privasi**: Kunci API dan sejarah transkrip disimpan **100% secara tempatan (`localStorage`)** pada iPhone anda sahaja. Tiada pihak ketiga atau server lain yang menerima kunci anda selain WebSocket rasmi Google (`generativelanguage.googleapis.com`).
+> **Nota Privasi**: Kunci API dan sejarah transkrip disimpan **100% secara tempatan (`localStorage`)** pada iPhone anda sahaja. Tiada pihak ketiga atau server perantara yang menerima kunci anda selain penyedia rasmi yang anda pilih sendiri (`generativelanguage.googleapis.com`, `openrouter.ai`, `api.groq.com`, `api.deepseek.com`, atau endpoint Cloud/Custom anda).

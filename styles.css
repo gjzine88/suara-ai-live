@@ -1122,6 +1122,216 @@ body[data-state="error"] .state-label {
   display: none !important;
 }
 
+/* ==========================================================================
+   Fallback / Alternative Mode & Limit Recovery Card
+   ========================================================================== */
+body[data-state="thinking"] .status-dot {
+  background: var(--accent-amber);
+  animation: pulseDot 0.9s ease-in-out infinite;
+}
+
+body[data-state="thinking"] .state-label {
+  color: var(--accent-amber);
+}
+
+.fallback-active-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 13px;
+  border-radius: 999px;
+  background: rgba(245, 185, 113, 0.12);
+  border: 1px solid rgba(245, 185, 113, 0.34);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-amber);
+}
+
+.mini-pill-btn {
+  border: none;
+  border-radius: 999px;
+  background: rgba(245, 185, 113, 0.22);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.mini-pill-btn:active {
+  transform: scale(0.95);
+}
+
+.limit-card {
+  background: rgba(20, 24, 30, 0.92);
+  border: 1px solid rgba(248, 113, 113, 0.38);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.limit-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.limit-card-head strong {
+  font-size: 0.86rem;
+  color: #FECACA;
+}
+
+.limit-card-copy {
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+  line-height: 1.42;
+}
+
+.limit-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.limit-btn {
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-glass-strong);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 9px 10px;
+  cursor: pointer;
+}
+
+.limit-btn.primary {
+  background: var(--accent-jade);
+  border-color: transparent;
+  color: #06130E;
+}
+
+.limit-btn:active {
+  transform: scale(0.97);
+}
+
+.limit-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 2px;
+}
+
+.limit-quick-links a {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent-amber);
+  text-decoration: none;
+}
+
+.limit-quick-links a:hover {
+  text-decoration: underline;
+}
+
+.fallback-section {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  gap: 10px;
+}
+
+.badge-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent-jade);
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+
+.badge-pill.is-empty {
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-subtle);
+}
+
+.provider-drawer {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+
+.provider-drawer summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.provider-drawer summary::-webkit-details-marker {
+  display: none;
+}
+
+.provider-drawer summary small {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.provider-drawer[open] summary {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawer-fields {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drawer-fields input {
+  font-family: var(--font-mono) !important;
+  font-size: 0.84rem !important;
+}
+
+.fallback-action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.secondary-action-btn {
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-glass);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.secondary-action-btn:active {
+  transform: scale(0.97);
+}
+
 /* Short screen refinement (e.g., landscape or Safari bar open) */
 @media (max-height: 670px) {
   .orb-button {

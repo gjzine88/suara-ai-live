@@ -31,8 +31,13 @@
       m.includes('resource_exhausted') ||
       m.includes('429') ||
       m.includes('exceeded') ||
+      m.includes('billing') ||
       m.includes('api key not valid') ||
-      m.includes('api_key_invalid')
+      m.includes('api_key_invalid') ||
+      m.includes('unauthenticated') ||
+      m.includes('permission denied') ||
+      m.includes('401') ||
+      m.includes('403')
     );
   }
 
@@ -66,6 +71,7 @@
         onOutputTranscript: callbacks.onOutputTranscript || (() => {}), // (text)
         onTurnComplete: callbacks.onTurnComplete || (() => {}),
         onKeyRotated: callbacks.onKeyRotated || (() => {}), // (newIndex, total)
+        onAllKeysExhausted: callbacks.onAllKeysExhausted || (() => {}), // (reasonMalay)
         onNotice: callbacks.onNotice || (() => {}), // (messageMalay)
         onError: callbacks.onError || (() => {}), // (messageMalay)
         getHistorySummary: callbacks.getHistorySummary || (() => ''),
@@ -190,13 +196,16 @@
         }
 
         const reason = event.reason || '';
+        const reasonLower = reason.toLowerCase();
         const code = event.code;
+        const isInactivity = code === 1008 && reasonLower.includes('inactivity');
+        const isQuotaErr = isQuotaOrAuthError(reason);
 
         // If resumption handle was rejected during setup, retry fresh with summary context
         if (
           !this.isSetupComplete &&
           this.resumptionHandle &&
-          (code === 1003 || code === 1007 || code === 1008 || code === 1011 || reason.toLowerCase().includes('handle') || reason.toLowerCase().includes('resum'))
+          (code === 1003 || code === 1007 || code === 1008 || code === 1011 || reasonLower.includes('handle') || reasonLower.includes('resum'))
         ) {
           this.resumptionHandle = null;
           this.didFallbackFresh = true;
@@ -207,14 +216,25 @@
 
         // Handle quota / invalid key rotation when multiple keys exist
         if (
+          !isInactivity &&
           this.keys.length > 1 &&
-          (code === 1008 || code === 1011 || code === 1007 || isQuotaOrAuthError(reason)) &&
+          (isQuotaErr || (code === 1008 && !reasonLower.includes('handle'))) &&
           this.keysTriedThisCycle < this.keys.length - 1
         ) {
-          if (isQuotaOrAuthError(reason) || code === 1008) {
-            this._rotateKeyAndReconnect(reason || `Kod ${code}`);
-            return;
+          this._rotateKeyAndReconnect(reason || `Kod ${code}`);
+          return;
+        }
+
+        // All Gemini keys exhausted (or single key hit quota/auth limit)
+        if (!isInactivity && (isQuotaErr || (code === 1008 && this.keysTriedThisCycle >= this.keys.length - 1))) {
+          const formatted = this._formatErrorMalay(code, reason);
+          this.isSessionActive = false;
+          const handledByFallback = this.cb.onAllKeysExhausted(formatted);
+          if (!handledByFallback) {
+            this.cb.onError(formatted);
+            this.cb.onStatus('error');
           }
+          return;
         }
 
         // Normal clean server close (e.g. after GoAway)
@@ -224,15 +244,7 @@
           return;
         }
 
-        // Non-recoverable configuration error (e.g. unsupported model / bad key with single key)
-        if ((code === 1007 || code === 1008) && isQuotaOrAuthError(reason)) {
-          this.cb.onError(this._formatErrorMalay(code, reason));
-          this.isSessionActive = false;
-          this.cb.onStatus('error');
-          return;
-        }
-
-        if (code === 1007 && !reason.toLowerCase().includes('handle')) {
+        if (code === 1007 && !reasonLower.includes('handle')) {
           this.cb.onError(this._formatErrorMalay(code, reason));
           this.isSessionActive = false;
           this.cb.onStatus('error');

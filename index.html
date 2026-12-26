@@ -89,10 +89,37 @@
         <p class="state-label" id="stateLabel">Tekan butang hijau untuk mula berbual</p>
         <p class="live-caption" id="liveCaption" aria-live="polite"></p>
       </div>
+
+      <!-- Shown while running on an alternative fallback provider -->
+      <div class="fallback-active-bar" id="fallbackActiveBar" hidden>
+        <span id="fallbackActiveLabel">Mod Sandaran Aktif</span>
+        <button type="button" class="mini-pill-btn" id="btnRetryGemini">Cuba Gemini</button>
+      </div>
     </section>
 
     <!-- Bottom Area: Text Fallback + Dock Controls -->
     <footer class="bottom-area">
+      <!-- Shown when Gemini hits limit and no backup provider is active -->
+      <section class="limit-card" id="limitRecoveryCard" aria-label="Had kuota dicapai" hidden>
+        <div class="limit-card-head">
+          <strong id="limitCardTitle">Had kuota dicapai — guna alternatif</strong>
+          <button class="banner-close" id="btnDismissLimitCard" type="button" aria-label="Tutup kad alternatif">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <p class="limit-card-copy" id="limitCardCopy">Salin arahan untuk sambung perbualan di akaun kedua AI Studio, Cloud, DeepSeek, atau masukkan kunci sandaran.</p>
+        <div class="limit-card-actions">
+          <button type="button" class="limit-btn primary" id="btnLimitCopyHandoff">Salin Arahan</button>
+          <button type="button" class="limit-btn" id="btnLimitOpenSettings">Tetapan Alternatif</button>
+        </div>
+        <div class="limit-quick-links" aria-label="Pautan pantas alternatif">
+          <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">AI Studio ↗</a>
+          <a href="https://openrouter.ai/chat" target="_blank" rel="noopener noreferrer">OpenRouter ↗</a>
+          <a href="https://console.groq.com/playground" target="_blank" rel="noopener noreferrer">Groq ↗</a>
+          <a href="https://chat.deepseek.com/" target="_blank" rel="noopener noreferrer">DeepSeek ↗</a>
+        </div>
+      </section>
+
       <!-- Quick Text Input (collapsible via keyboard button or always minimal) -->
       <form class="text-compose" id="textComposeForm" hidden>
         <input
@@ -181,6 +208,7 @@
     <div class="sheet-header">
       <h2>Transkrip</h2>
       <div class="sheet-header-actions">
+        <button class="text-btn" id="btnCopyHandoff" type="button" title="Salin arahan untuk sambung di AI lain">Arahan</button>
         <button class="text-btn" id="btnCopyTranscript" type="button">Salin</button>
         <button class="text-btn" id="btnDownloadTranscript" type="button">Muat turun</button>
         <button class="text-btn danger" id="btnClearTranscript" type="button">Padam</button>
@@ -221,7 +249,7 @@
           autocomplete="off"
           placeholder="Tampal kunci API Gemini di sini&#10;Satu kunci per baris untuk auto-tukar"
         ></textarea>
-        <p class="field-hint">Disimpan secara tempatan di iPhone anda sahaja. Jika kunci pertama kena had kuota (429), SuaraAI akan automatik tukar ke kunci seterusnya.</p>
+        <p class="field-hint">Disimpan secara tempatan di iPhone anda sahaja. Boleh tampal 2+ kunci dari akaun AI Studio berbeza (1 kunci per baris) — jika kena had kuota (429), SuaraAI akan automatik tukar ke kunci seterusnya dan kemudian ke penyedia alternatif.</p>
       </div>
 
       <!-- Model Selection -->
@@ -319,6 +347,79 @@
           <input type="checkbox" id="saveTranscriptToggle" checked />
           <span class="toggle-switch" aria-hidden="true"></span>
         </label>
+        <label class="toggle-item" for="autoFallbackToggle">
+          <span>
+            <strong>Auto-Tukar Bila Limit</strong>
+            <small>Jika semua kunci Gemini penuh, terus tukar ke OpenRouter / Groq / DeepSeek / Cloud</small>
+          </span>
+          <input type="checkbox" id="autoFallbackToggle" checked />
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+      </div>
+
+      <!-- Alternative / Fallback Providers Section -->
+      <div class="setting-group fallback-section" id="fallbackSettingsSection">
+        <div class="group-head">
+          <label for="fallbackProviderSelect">Alternatif Bila Limit (Mod Sandaran)</label>
+          <span class="badge-pill" id="fallbackCountBadge">0 sedia</span>
+        </div>
+        <select id="fallbackProviderSelect">
+          <option value="auto">Auto (OpenRouter → Groq → DeepSeek → Cloud)</option>
+          <option value="openrouter">Utamakan OpenRouter (Percuma)</option>
+          <option value="groq">Utamakan Groq (Laju &amp; Percuma)</option>
+          <option value="deepseek">Utamakan DeepSeek</option>
+          <option value="custom">Utamakan Cloud / Custom</option>
+        </select>
+
+        <details class="provider-drawer">
+          <summary>
+            <span>OpenRouter <small>(Model percuma :free)</small></span>
+            <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" class="inline-link" onclick="event.stopPropagation()">Kunci ↗</a>
+          </summary>
+          <div class="drawer-fields">
+            <input type="password" id="openrouterKeyInput" placeholder="sk-or-..." autocomplete="off" spellcheck="false" />
+            <input type="text" id="openrouterModelInput" placeholder="openrouter/free" autocomplete="off" spellcheck="false" />
+          </div>
+        </details>
+
+        <details class="provider-drawer">
+          <summary>
+            <span>Groq <small>(Sangat laju, Free Tier)</small></span>
+            <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="inline-link" onclick="event.stopPropagation()">Kunci ↗</a>
+          </summary>
+          <div class="drawer-fields">
+            <input type="password" id="groqKeyInput" placeholder="gsk_..." autocomplete="off" spellcheck="false" />
+            <input type="text" id="groqModelInput" placeholder="openai/gpt-oss-120b" autocomplete="off" spellcheck="false" />
+          </div>
+        </details>
+
+        <details class="provider-drawer">
+          <summary>
+            <span>DeepSeek <small>(deepseek-flash)</small></span>
+            <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer" class="inline-link" onclick="event.stopPropagation()">Kunci ↗</a>
+          </summary>
+          <div class="drawer-fields">
+            <input type="password" id="deepseekKeyInput" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+            <input type="text" id="deepseekModelInput" placeholder="deepseek-flash" autocomplete="off" spellcheck="false" />
+          </div>
+        </details>
+
+        <details class="provider-drawer">
+          <summary>
+            <span>Cloud / Custom <small>(OpenAI-compatible)</small></span>
+          </summary>
+          <div class="drawer-fields">
+            <input type="text" id="customEndpointInput" placeholder="https://.../v1/chat/completions" autocomplete="off" spellcheck="false" />
+            <input type="password" id="customApiKeyInput" placeholder="API key..." autocomplete="off" spellcheck="false" />
+            <input type="text" id="customFallbackModelInput" placeholder="Nama model (contoh: gpt-4o-mini)" autocomplete="off" spellcheck="false" />
+          </div>
+        </details>
+
+        <div class="fallback-action-row">
+          <button type="button" class="secondary-action-btn" id="btnStartFallbackManual">Guna Mod Sandaran</button>
+          <button type="button" class="secondary-action-btn" id="btnSettingsCopyHandoff">Salin Arahan</button>
+        </div>
+        <p class="field-hint">Mod sandaran guna pengecaman suara &amp; suara sintesis pelayar Safari iPhone 13 (plus bar <strong>Taip</strong>), dan membawa konteks perbualan terkini.</p>
       </div>
 
       <!-- Save Button -->
@@ -363,6 +464,7 @@
 
   <script src="audio-engine.js"></script>
   <script src="gemini-live.js"></script>
+  <script src="fallback-chat.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
